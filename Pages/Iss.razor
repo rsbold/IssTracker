@@ -10,7 +10,7 @@
 <PageTitle>ISS Tracker</PageTitle>
 
 <MudPaper>
-    <MudStack Row="true">
+    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
         @if(IsRunning)
         {
             <MudButton OnClick="StopTracking">Stop Tracking</MudButton>    
@@ -19,6 +19,7 @@
         {
             <MudButton OnClick="StartTracking">Start Tracking</MudButton>
         }
+        <MudCheckBox T="bool" @bind-Value="@KeepIssCentred" Label="Keep ISS Centred" />
         <MudText>Latitude: @Latitude</MudText>
         <MudText>Longitude: @Longitude</MudText>
         <MudText>Count: @Count</MudText>
@@ -36,6 +37,8 @@
     private double Latitude { get; set; }
     private double Longitude { get; set; }
     private int Count { get; set; } = 0;
+    private bool KeepIssCentred{ get; set; } = true;
+
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -94,7 +97,7 @@
         StateHasChanged();
         try
         {
-            await jSRuntime.InvokeVoidAsync("addIssLocation", Latitude, Longitude);
+            await jSRuntime.InvokeVoidAsync("addIssLocation", Latitude, Longitude, KeepIssCentred);
         }
         catch(Exception ex)
         {

@@ -42,15 +42,18 @@ function initializeMap(mapsKey, zoom) {
     });    
 }
 
-function addIssLocation(latitude, longitude) {
+function addIssLocation(latitude, longitude, keepIssCentred) {
     issDataSource.add(
         new atlas.data.Feature(
             new atlas.data.Point([longitude, latitude])
         )
     );
-    map.setCamera({
-        center: [longitude, latitude]
-    });
+    if(keepIssCentred)
+    {
+        map.setCamera({
+            center: [longitude, latitude]
+        });
+    }
 }
 
 function setMapDarkMode(isDarkMode)
