@@ -1,0 +1,89 @@
+@page "/"
+@using System.Threading
+
+@inject IJSRuntime jSRuntime
+@inject HttpClient httpClient
+@inject ISnackbar Snackbar
+@inject IConfiguration Configuration
+
+
+<PageTitle>ISS Tracker</PageTitle>
+
+<MudPaper>
+    <MudButton OnClick="GetIssLocation">Get ISS Location</MudButton>
+    <MudButton OnClick="StartTracking">Start Tracking</MudButton>
+    <MudButton OnClick="StopTracking">Stop Tracking</MudButton>
+    <div id="mapDiv" style="width:100%;height:800px;"/>
+</MudPaper>
+
+@code{
+    const int Zoom = 10;
+
+    private readonly PeriodicTimer timer = new PeriodicTimer(TimeSpan.FromSeconds(5));
+    private readonly CancellationTokenSource cts = new();
+    private Task? timerTask;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if(firstRender)
+        {
+            try
+            {
+                // Get maps key from configuration appsettings.json
+                var mapsKey = Configuration["AzureMapsKey"];
+                await jSRuntime.InvokeVoidAsync("initializeMap", mapsKey, Zoom);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+            }
+        }
+    }
+
+    private void Start()
+    {
+        timerTask = StartTracking();
+    }
+
+    private async Task StartTracking()
+    {
+        try
+        {
+            while(await timer.WaitForNextTickAsync(cts.Token))
+            {
+                await GetIssLocation();
+            }
+        }
+        catch(OperationCanceledException)
+        {
+
+        }
+    }
+
+    private async Task StopTracking()
+    {
+        if(timerTask is null)
+        {
+            return;
+        }
+        cts.Cancel();
+        await timerTask;
+        cts.Dispose();
+    }
+
+    private async Task GetIssLocation()
+    {
+        var response = await httpClient.GetFromJsonAsync<IssLocationResponse>("http://api.open-notify.org/iss-now.json");
+        var latitude = response.IssPosition.Latitude;
+        var longitude = response.IssPosition.Longitude;
+        Console.WriteLine($"Latitude: {latitude}, Longitude: {longitude}");
+        try
+        {
+            await jSRuntime.InvokeVoidAsync("addIssLocation", latitude, longitude);
+        }
+        catch(Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+    }
+}

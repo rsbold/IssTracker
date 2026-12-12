@@ -1,0 +1,36 @@
+﻿@inherits LayoutComponentBase
+
+@inject IJSRuntime jsRuntime
+
+<MudThemeProvider IsDarkMode="@IsDarkMode" />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+<MudLayout>
+    <MudAppBar>
+        ISS Tracker
+        <MudSwitch @bind-Value="@IsDarkMode" @bind-Value:after="@SetMapDarkMode">Dark mode</MudSwitch>
+    </MudAppBar>
+    
+    <MudMainContent>
+        @Body
+    </MudMainContent>
+</MudLayout>
+
+@code {
+    private bool IsDarkMode{get;set;} = false;
+
+    private async Task SetMapDarkMode()
+    {
+        Console.WriteLine("In SetMapDarkMode");
+        try
+        {
+            await jsRuntime.InvokeVoidAsync("setMapDarkMode", IsDarkMode);
+        }
+        catch(Exception ex)
+        {
+            Console.WriteLine(ex.Message);
+        }
+    }
+}
