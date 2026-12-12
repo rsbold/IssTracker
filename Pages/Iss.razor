@@ -10,18 +10,32 @@
 <PageTitle>ISS Tracker</PageTitle>
 
 <MudPaper>
-    <MudButton OnClick="GetIssLocation">Get ISS Location</MudButton>
-    <MudButton OnClick="StartTracking">Start Tracking</MudButton>
-    <MudButton OnClick="StopTracking">Stop Tracking</MudButton>
+    <MudStack Row="true">
+        @if(IsRunning)
+        {
+            <MudButton OnClick="StopTracking">Stop Tracking</MudButton>    
+        }
+        else
+        {
+            <MudButton OnClick="StartTracking">Start Tracking</MudButton>
+        }
+        <MudText>Latitude: @Latitude</MudText>
+        <MudText>Longitude: @Longitude</MudText>
+        <MudText>Count: @Count</MudText>
+    </MudStack>
+
     <div id="mapDiv" style="width:100%;height:800px;"/>
 </MudPaper>
 
 @code{
     const int Zoom = 10;
 
-    private readonly PeriodicTimer timer = new PeriodicTimer(TimeSpan.FromSeconds(5));
-    private readonly CancellationTokenSource cts = new();
-    private Task? timerTask;
+    private PeriodicTimer timer = new PeriodicTimer(TimeSpan.FromSeconds(5));
+    private CancellationTokenSource cts = new();
+    private bool IsRunning { get; set; }= false;
+    private double Latitude { get; set; }
+    private double Longitude { get; set; }
+    private int Count { get; set; } = 0;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -40,21 +54,26 @@
         }
     }
 
-    private void Start()
-    {
-        timerTask = StartTracking();
-    }
-
     private async Task StartTracking()
     {
         try
         {
+            if(IsRunning)
+                return;
+
+            IsRunning = true;
+
+            cts.Dispose();
+            cts = new CancellationTokenSource();
+
+            timer = new PeriodicTimer(TimeSpan.FromSeconds(5));
             while(await timer.WaitForNextTickAsync(cts.Token))
             {
                 await GetIssLocation();
             }
         }
         catch(OperationCanceledException)
+            when (cts.Token.IsCancellationRequested)
         {
 
         }
@@ -62,24 +81,20 @@
 
     private async Task StopTracking()
     {
-        if(timerTask is null)
-        {
-            return;
-        }
         cts.Cancel();
-        await timerTask;
-        cts.Dispose();
+        IsRunning = false;
     }
 
     private async Task GetIssLocation()
     {
+        Count++;
         var response = await httpClient.GetFromJsonAsync<IssLocationResponse>("http://api.open-notify.org/iss-now.json");
-        var latitude = response.IssPosition.Latitude;
-        var longitude = response.IssPosition.Longitude;
-        Console.WriteLine($"Latitude: {latitude}, Longitude: {longitude}");
+        Latitude = response.IssPosition.Latitude;
+        Longitude = response.IssPosition.Longitude;
+        StateHasChanged();
         try
         {
-            await jSRuntime.InvokeVoidAsync("addIssLocation", latitude, longitude);
+            await jSRuntime.InvokeVoidAsync("addIssLocation", Latitude, Longitude);
         }
         catch(Exception ex)
         {
