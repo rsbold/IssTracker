@@ -1,5 +1,7 @@
 using System.Text.Json.Serialization;
 
+namespace IssTracker.Models;
+
 public class IssLocationResponse
 {
     [JsonPropertyName("message")]
