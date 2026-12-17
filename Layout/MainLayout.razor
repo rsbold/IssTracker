@@ -1,8 +1,10 @@
-﻿@inherits LayoutComponentBase
+﻿@using System.Runtime.CompilerServices
+@using System.Xml.Serialization
+@inherits LayoutComponentBase
 
 @inject IJSRuntime jsRuntime
 
-<MudThemeProvider IsDarkMode="@IsDarkMode" />
+<MudThemeProvider IsDarkMode="@IsDarkMode"/>
 <MudPopoverProvider />
 <MudDialogProvider />
 <MudSnackbarProvider />
@@ -20,6 +22,23 @@
 
 @code {
     private bool IsDarkMode{get;set;} = false;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if(firstRender)
+        {
+            try
+            {
+                IsDarkMode = await jsRuntime.InvokeAsync<bool>("getDarkMode");
+                Console.WriteLine($"Dark mode: {IsDarkMode.ToString()}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Could not retrieve Dark mode setting: {ex.Message}");
+                IsDarkMode = false;
+            }
+        }
+    }
 
     private async Task SetMapDarkMode()
     {

@@ -56,8 +56,7 @@ function addIssLocation(latitude, longitude, keepIssCentred) {
     }
 }
 
-function setMapDarkMode(isDarkMode)
-{
+function setMapDarkMode(isDarkMode) {
     if(isDarkMode) {
         map.setStyle({
             style: 'night'
@@ -67,5 +66,19 @@ function setMapDarkMode(isDarkMode)
             style: 'road'
         });
     }
+    localStorage.setItem("DarkMode", isDarkMode.toString());
 }
 
+function getDarkMode() {
+    let darkMode = (localStorage.getItem("DarkMode") === "true");
+    if(darkMode) {
+        map.setStyle({
+            style: 'night'
+        });
+    } else {
+        map.setStyle({
+            style: 'road'
+        });
+    }
+    return darkMode;
+}
